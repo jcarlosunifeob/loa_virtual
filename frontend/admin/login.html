@@ -1,0 +1,76 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin — Login</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f5f7fa}
+    .card{width:360px;padding:20px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.08);background:white}
+    h1{font-size:18px;margin:0 0 12px}
+    label{display:block;font-size:13px;margin-top:10px}
+    input{width:100%;padding:10px;margin-top:6px;border-radius:6px;border:1px solid #e1e6ef}
+    button{width:100%;padding:10px;margin-top:16px;border-radius:8px;border:0;background:#2b6cb0;color:white;font-weight:600;cursor:pointer}
+    .note{font-size:12px;color:#666;margin-top:8px}
+    .error{color:#b00020;margin-top:8px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Login — Área administrativa</h1>
+    <form id="loginForm">
+      <label for="username">Usuário</label>
+      <input id="username" name="username" autocomplete="username" required />
+
+      <label for="password">Senha</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required />
+
+      <button type="submit">Entrar</button>
+      <div class="error" id="error" role="alert" style="display:none"></div>
+      <div class="note">Atenção: esta página deve ficar em <code>/admin</code> e não ser linkada no menu público.</div>
+    </form>
+  </div>
+
+<script>
+// Ajuste se seu backend estiver em outra base
+const API_BASE = 'http://localhost:3000';// usa mesma origem por padrão
+
+const form = document.getElementById('loginForm');
+const errEl = document.getElementById('error');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  errEl.style.display = 'none';
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+
+  try {
+    const r = await fetch(`${API_BASE}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+
+    if (!r.ok) {
+      const txt = await r.json().catch(()=>({error:r.statusText}));
+      errEl.textContent = txt.error || 'Falha no login';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    const d = await r.json();
+    // armazenar token apenas na sessão (evita persistência além da aba)
+    sessionStorage.setItem('admin_token', d.token);
+    sessionStorage.setItem('admin_token_expiresIn', d.expiresIn || '1h');
+
+    // redireciona para painel admin
+    location.href = '/admin/painel.html';
+  } catch (err) {
+    console.error(err);
+    errEl.textContent = 'Erro de conexão com o servidor';
+    errEl.style.display = 'block';
+  }
+});
+</script>
+</body>
+</html>

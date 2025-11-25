@@ -1,0 +1,9 @@
+[
+  {
+    "id": "572b8913-bda2-4765-9e44-18e4e87d8423",
+    "username": "admin",
+    "passwordHash": "$2b$10$HWPjErI/RBlfrTRm13Rz3ON7tMpfhKovnGsccMjZugN6o95Hv4zai",
+    "role": "admin",
+    "createdAt": "2025-11-24T03:44:22.120Z"
+  }
+]

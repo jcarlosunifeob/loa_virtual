@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Loja Virtual — Seu marketplace</title>
+  <meta name="description" content="Loja Virtual — catálogo de produtos, carrinho, contato, sobre e painel administrativo." />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <header>
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">Loja Virtual</div>
+        <div class="muted">Seu marketplace</div>
+      </div>
+
+      <nav class="main">
+        <a href="index.html">Início</a>
+        <a href="index.html#catalogo">Produtos</a>
+        <a href="sobre.html">Sobre</a>
+        <a href="contato.html">Contato</a>
+        <a href="admin/login.html" style="background:rgba(255,255,255,.06)">Área Admin</a>
+      </nav>
+
+      <div class="actions">
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="left">
+      <h1>Produtos selecionados, ofertas e novidades</h1>
+      <p>Explore nosso catálogo — qualidade, entrega rápida e segurança no pagamento.</p>
+
+      <div class="search">
+        <input id="search" placeholder="Buscar produtos por nome..." />
+        <button id="searchBtn">Buscar</button>
+      </div>
+    </div>
+
+    <div class="right" style="width:360px">
+      <div class="card">
+        <h3>Promoção</h3>
+        <p class="muted">Frete grátis para compras acima de R$ 200,00</p>
+
+        <div style="margin-top:12px">
+          <button class="btn" id="view-all">Ver todos</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <div class="grid">
+      <section>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h2>Catálogo</h2>
+          <div id="results-count" class="muted"></div>
+        </div>
+
+        <div id="catalog" class="catalog" style="margin-top:12px"></div>
+      </section>
+
+     <aside class="card aside">
+  <!-- Título com contador entre parênteses -->
+       <h3>Seu carrinho <span id="cart-count-title">(0)</span></h3>
+        <div id="cart" class="cart-list cart-target">
+          <p class="muted">Carrinho vazio</p>
+       <div style="margin-top:12px;display:flex;gap:8px">
+       <button class="btn" id="checkout">Finalizar</button>
+       <button class="btn" id="clear-cart" style="background:#94a3b8">Limpar</button>
+      </div>
+     </aside>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="topbar" style="align-items:flex-start;flex-direction:column;gap:2px">
+      <div>Loja Virtual © <span id="ano"></span></div>
+      <div class="muted">Endereço fictício • Suporte: suporte@lojavirtual.ex</div>
+    </div>
+  </footer>
+
+<script>
+const API_BASE = 'http://localhost:3000';
+
+function formatPrice(v){
+  return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+async function fetchProdutos(){
+  try{
+    const r = await fetch(`${API_BASE}/api/produtos`);
+    if(!r.ok) throw new Error('Erro ao buscar produtos');
+    return await r.json();
+  }catch(e){
+    console.error(e);
+    return [];
+  }
+}
+
+function renderProduto(p){
+  const div = document.createElement('div');
+  div.className='card';
+
+  div.innerHTML = `
+    ${p.imagem?`<img class="thumb" src="${p.imagem}" alt="${p.nome}">`:''}
+    <h3>${p.nome}</h3>
+    <div class="price">${formatPrice(p.preco)}</div>
+    <div class="muted">${p.descricao||''}</div>
+    <div style="margin-top:auto;display:flex;gap:8px;margin-top:12px">
+      <button class="btn" data-add='${p.id}'>Adicionar</button>
+      <a class="muted" href="/produto.html?id=${p.id}" style="align-self:center;text-decoration:none">Ver detalhes</a>
+    </div>`;
+  return div;
+}
+
+// Formata preço (se já tiver outra função com esse nome, mantenha a sua)
+function formatPrice(v){
+  if (typeof v === 'number') {
+    return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+  return v;
+}
+
+function updateCartUI(){
+  // pega o container principal do cart (apenas UM)
+  const target = document.querySelector('#cart');
+  const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+
+  // Atualiza contador no header (se existir) - botão superior
+  const countTop = document.getElementById('cart-count');
+  if (countTop) {
+    countTop.textContent = cart.length; // sem parênteses no topo, mantém simples
+  }
+
+  // Atualiza contador no título do card (com parênteses)
+  const countTitle = document.getElementById('cart-count-title');
+  if (countTitle) {
+    countTitle.textContent = `(${cart.length})`;
+  }
+
+  // Conteúdo padrão quando vazio
+  const emptyHtml = '<p class="muted">Carrinho vazio</p>';
+
+  if (!target) {
+    console.warn('Elemento #cart não encontrado na página.');
+    return;
+  }
+
+  // Limpa conteúdo e preenche com itens
+  target.innerHTML = '';
+  if (cart.length === 0) {
+    target.innerHTML = emptyHtml;
+    return;
+  }
+
+  // Para cada item, cria um bloco visual parecido com o estilo atual
+  cart.forEach((item, idx) => {
+    const el = document.createElement('div');
+    el.className = 'cart-item muted';
+    el.style.marginBottom = '10px';
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-weight:600">${item.nome}</div>
+          <div style="font-size:0.9rem;color:var(--muted,#6b7280)">${formatPrice(item.preco)}</div>
+        </div>
+        <div style="margin-left:12px;">
+          <button class="btn small remove-from-cart" data-index="${idx}" title="Remover">×</button>
+        </div>
+      </div>
+    `;
+    target.appendChild(el);
+  });
+
+  // Adiciona handlers simples para os botões "remover" (delegation)
+  // Remove handlers anteriores para evitar duplicação
+  const existingRemovers = document.querySelectorAll('.remove-from-cart');
+  existingRemovers.forEach(btn => {
+    btn.removeEventListener('click', removeFromCartHandler);
+  });
+
+  // Função handler
+  function removeFromCartHandler(e){
+    const idx = parseInt(e.currentTarget.getAttribute('data-index'), 10);
+    const current = JSON.parse(localStorage.getItem('cart') || '[]');
+    if (!isNaN(idx) && idx >= 0 && idx < current.length) {
+      current.splice(idx, 1);
+      localStorage.setItem('cart', JSON.stringify(current));
+      updateCartUI();
+    }
+  }
+
+  // Re-bind dos botões recém-criados
+  document.querySelectorAll('.remove-from-cart').forEach(btn => {
+    btn.addEventListener('click', removeFromCartHandler);
+  });
+}
+
+
+function bindCatalogActions(){
+  document.getElementById('catalog').addEventListener('click', (e)=>{
+    const btn = e.target.closest('button[data-add]');
+    if(!btn) return;
+    const id = btn.getAttribute('data-add');
+    addToCartById(id);
+  });
+}
+
+async function addToCartById(id){
+  const produtos = await fetchProdutos();
+  const p = produtos.find(x=>x.id===id);
+  if(!p) return alert('Produto não encontrado');
+  const cart = JSON.parse(localStorage.getItem('cart')||'[]');
+  cart.push(p);
+  localStorage.setItem('cart',JSON.stringify(cart));
+  updateCartUI();
+  alert('Adicionado ao carrinho');
+}
+
+async function loadAndRender(q){
+  const produtos = await fetchProdutos();
+  const catalog = document.getElementById('catalog');
+  catalog.innerHTML='';
+
+  let items = produtos;
+  if(q){
+    items = produtos.filter(p=>p.nome.toLowerCase().includes(q.toLowerCase()));
+  }
+
+  document.getElementById('results-count').textContent = `${items.length} produto(s)`;
+
+  if(items.length===0){
+    catalog.innerHTML = '<p class="muted">Nenhum produto encontrado.</p>';
+    return;
+  }
+
+  items.forEach(p=> catalog.appendChild(renderProduto(p)));
+}
+
+document.getElementById('searchBtn').addEventListener('click', ()=>{
+  const q = document.getElementById('search').value;
+  loadAndRender(q);
+});
+
+document.getElementById('view-all').addEventListener('click', ()=>{
+  document.getElementById('search').value='';
+  loadAndRender('');
+});
+
+document.getElementById('clear-cart').addEventListener('click', ()=>{
+  localStorage.removeItem('cart');
+  updateCartUI();
+});
+
+document.getElementById('checkout').addEventListener('click', ()=>{
+  alert('Funcionalidade de checkout não implementada.');
+});
+
+(async function(){
+  document.getElementById('ano').textContent = new Date().getFullYear();
+  bindCatalogActions();
+  updateCartUI();
+  await loadAndRender('');
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,183 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin — Painel</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:0;background:#f5f7fa}
+    header{background:#1e293b;color:white;padding:12px 20px;display:flex;align-items:center;justify-content:space-between}
+    .container{max-width:960px;margin:20px auto;padding:16px}
+    .card{background:white;padding:16px;border-radius:8px;box-shadow:0 6px 18px rgba(2,6,23,.06)}
+    form > label{display:block;margin-top:8px;font-size:13px}
+    input,textarea{width:100%;padding:8px;margin-top:6px;border-radius:6px;border:1px solid #e6edf3}
+    button{padding:10px 14px;border-radius:8px;border:0;background:#2563eb;color:white;cursor:pointer}
+    .row{display:grid;grid-template-columns:1fr 160px;gap:12px}
+    .products{margin-top:12px}
+    .product{padding:10px;border-bottom:1px solid #eef2f7}
+    .muted{color:#64748b;font-size:13px}
+    .topbar-actions{display:flex;gap:8px;align-items:center}
+    .error{color:#b00020}
+  </style>
+</head>
+<body>
+  <header>
+    <div>Admin — Painel</div>
+    <div class="topbar-actions">
+      <div id="who" class="muted"></div>
+      <button id="logoutBtn">Sair</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <h3>Criar novo produto</h3>
+      <form id="produtoForm">
+        <label>Nome</label>
+        <input id="nome" required />
+        <label>Preço</label>
+        <input id="preco" type="number" step="0.01" required />
+        <label>Descrição</label>
+        <textarea id="descricao" rows="3"></textarea>
+        <label>Imagem (URL)</label>
+        <input id="imagem" />
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <button type="submit">Criar produto</button>
+          <div id="status" class="muted"></div>
+        </div>
+        <div id="error" class="error" style="display:none"></div>
+      </form>
+    </div>
+
+    <div class="card products" style="margin-top:14px">
+      <h3>Produtos existentes</h3>
+      <div id="produtosList" class="muted">Carregando...</div>
+    </div>
+  </div>
+
+<script>
+const API_BASE = 'http://localhost:3000'; // ajusta se seu backend estiver em outro host
+
+function getToken() {
+  return sessionStorage.getItem('admin_token');
+}
+
+function requireAuth() {
+  const token = getToken();
+  if (!token) {
+    alert('Token não encontrado. Você será redirecionado para o login.');
+    location.href = '/admin/login.html';
+    throw new Error('sem token');
+  }
+  return token;
+}
+
+// mostrar usuário no topo (se disponível no token)
+function parseJwt (token) {
+  try {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
+      return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+    }).join(''));
+    return JSON.parse(jsonPayload);
+  } catch (e) { return null; }
+}
+
+const who = document.getElementById('who');
+const token = sessionStorage.getItem('admin_token');
+const payload = token ? parseJwt(token) : null;
+if (payload) {
+  who.textContent = payload.username + ' • ' + (payload.role || '');
+}
+
+// logout
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  sessionStorage.removeItem('admin_token');
+  sessionStorage.removeItem('admin_token_expiresIn');
+  location.href = '/admin/login.html';
+});
+
+async function fetchProdutos() {
+  const el = document.getElementById('produtosList');
+  el.textContent = 'Carregando...';
+  try {
+    const r = await fetch(`${API_BASE}/api/produtos`);
+    if (!r.ok) throw new Error('Falha ao buscar produtos');
+    const dados = await r.json();
+    if (!Array.isArray(dados) || dados.length === 0) {
+      el.textContent = 'Nenhum produto cadastrado.';
+      return;
+    }
+    el.innerHTML = '';
+    dados.forEach(p=>{
+      const div = document.createElement('div');
+      div.className = 'product';
+      div.innerHTML = `<strong>${p.nome}</strong> <span class="muted">• R$ ${Number(p.preco).toFixed(2)}</span><div class="muted">${p.descricao||''}</div>`;
+      el.appendChild(div);
+    });
+  } catch (err) {
+    console.error(err);
+    el.textContent = 'Erro ao carregar produtos.';
+  }
+}
+
+// submit novo produto
+document.getElementById('produtoForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  document.getElementById('error').style.display = 'none';
+  const nome = document.getElementById('nome').value.trim();
+  const preco = parseFloat(document.getElementById('preco').value);
+  const descricao = document.getElementById('descricao').value.trim();
+  const imagem = document.getElementById('imagem').value.trim();
+
+  if (!nome || isNaN(preco)) {
+    document.getElementById('error').textContent = 'Nome e preço válidos são obrigatórios.';
+    document.getElementById('error').style.display = 'block';
+    return;
+  }
+
+  const token = requireAuth();
+  document.getElementById('status').textContent = 'Enviando...';
+
+  try {
+    const r = await fetch(`${API_BASE}/api/produtos`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify({ nome, preco, descricao, imagem })
+    });
+
+    if (!r.ok) {
+      const txt = await r.json().catch(()=>({error:r.statusText}));
+      document.getElementById('error').textContent = txt.error || 'Erro ao criar produto';
+      document.getElementById('error').style.display = 'block';
+      document.getElementById('status').textContent = '';
+      return;
+    }
+
+    const novo = await r.json();
+    document.getElementById('status').textContent = 'Criado!';
+    // limpa formulário
+    document.getElementById('nome').value = '';
+    document.getElementById('preco').value = '';
+    document.getElementById('descricao').value = '';
+    document.getElementById('imagem').value = '';
+    // atualizar lista
+    fetchProdutos();
+  } catch (err) {
+    console.error(err);
+    document.getElementById('error').textContent = 'Erro de conexão.';
+    document.getElementById('error').style.display = 'block';
+  } finally {
+    document.getElementById('status').textContent = '';
+  }
+});
+
+// inicializa
+fetchProdutos();
+</script>
+</body>
+</html>

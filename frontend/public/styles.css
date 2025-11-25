@@ -1,0 +1,248 @@
+:root{
+      --bg:#f8fafc;
+      --card:#ffffff;
+      --accent:#0ea5e9;
+      --muted:#64748b;
+      --maxw:1200px;
+    }
+
+    *{ box-sizing:border-box; }
+
+    body{
+      margin:0;
+      font-family:Inter,system-ui,Segoe UI,Roboto,Arial;
+      background:var(--bg);
+      color:#0f172a;
+    }
+    /* garante que o footer fique no rodapé quando o conteúdo for curto */
+html, body {
+  height: 100%;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh; /* garante pelo menos a altura da janela */
+}
+
+/* faz o main (container) crescer para preencher o espaço disponível */
+main.container {
+  flex: 1 0 auto;
+}
+
+    header{
+      background:#0b1220;
+      color:white;
+    }
+
+    .topbar{
+      max-width:min(var(--maxw),100%);
+      margin:0 auto;
+      padding:8px 16px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+
+    .brand{
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+
+    .logo{
+      font-weight:700;
+      font-size:20px;
+    }
+
+    nav.main{
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+
+    nav.main a{
+      color:rgba(255,255,255,.95);
+      text-decoration:none;
+      padding:8px;
+      border-radius:8px;
+    }
+
+    nav.main a:hover{
+      background:rgba(255,255,255,.05);
+    }
+
+    .actions{
+      display:flex;
+      gap:8px;
+    }
+
+    .hero{
+      max-width:min(var(--maxw),100%);
+      margin:22px auto;
+      padding:24px;
+      display:flex;
+      gap:24px;
+      align-items:center;
+    }
+
+    .hero .left{ flex:1; }
+
+    .hero h1{
+      font-size:28px;
+      margin:0 0 8px;
+    }
+
+    .hero p{
+      color:var(--muted);
+      margin:0 0 12px;
+    }
+
+    .search{
+      display:flex;
+      gap:8px;
+    }
+
+    .search input{
+      flex:1;
+      padding:10px;
+      border-radius:10px;
+      border:1px solid #e6edf3;
+    }
+
+    .search button{
+      padding:10px 14px;
+      border-radius:10px;
+      border:none;
+      background:var(--accent);
+      color:white;
+      cursor:pointer;
+    }
+
+    .container{
+      max-width:min(var(--maxw),100%);
+      margin:0 auto;
+      padding:0 16px;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 320px;
+      gap:24px;
+      width:100%;
+    }
+
+    .catalog{
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+      gap:16px;
+    }
+
+    .card{
+      background:var(--card);
+      border-radius:12px;
+      padding:12px;
+      box-shadow:0 6px 18px rgba(2,6,23,.06);
+      display:flex;
+      flex-direction:column;
+    }
+
+    .thumb{
+      height:160px;
+      border-radius:8px;
+      object-fit:cover;
+      width:100%;
+      background:#f1f5f9;
+    }
+
+    .card h3{
+      margin:10px 0 6px;
+      font-size:16px;
+    }
+
+    .price{
+      color:#0369a1;
+      font-weight:700;
+    }
+
+    .muted{
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    aside.card{
+      padding:32px;
+    }
+
+    .cart-list{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+
+    .cart-item{
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+
+    .btn{
+      display:inline-block;
+      padding:8px 12px;
+      border-radius:8px;
+      border:0;
+      background:var(--accent);
+      color:white;
+      cursor:pointer;
+    }
+
+    footer{
+      background:#0b1220;
+      color:white;
+      padding:10px;
+      margin-top:10px;
+    }
+
+    /* RESPONSIVO */
+    @media (max-width:900px){
+      .grid{
+        grid-template-columns:1fr;
+      }
+      .hero{
+        flex-direction:column;
+      }
+      .aside{
+        order:2;
+      }
+      #cart {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin: 20px auto;
+    box-shadow: none;
+  }
+    }
+/* Carrinho integrado ao aside (não mais fixo no canto) */
+#cart {
+  position: static;            /* deixa o cart fluir dentro do aside */
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Mantém o visual do cartão aside e possibilita rolagem interna apenas se necessário */
+aside.card {
+  padding: 20px;
+}
+
+aside.card .cart-list {
+  max-height: calc(70vh);     /* limita a lista do carrinho dentro do aside */
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+

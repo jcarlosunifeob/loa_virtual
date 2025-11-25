@@ -1,0 +1,20 @@
+{
+  "produtos": [
+    {
+      "id": "7b9c6004-a63b-4a6f-b0d8-7d6e69ddfd87",
+      "nome": "Produto Teste",
+      "descricao": "Criado para teste",
+      "preco": 19.9,
+      "imagem": "",
+      "criadoEm": "2025-11-24T04:02:19.292Z"
+    },
+    {
+      "id": "71f61502-d032-43e9-b031-966663469936",
+      "nome": "Produto 2 Teste",
+      "descricao": "Criado para teste do painel admin",
+      "preco": 29.9,
+      "imagem": "",
+      "criadoEm": "2025-11-24T04:52:27.630Z"
+    }
+  ]
+}
